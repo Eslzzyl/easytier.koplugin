@@ -1,0 +1,5 @@
+# EasyTier executable is distributed separately.
+/bin/easytier-core
+
+# macOS metadata
+.DS_Store
