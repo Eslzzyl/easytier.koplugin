@@ -92,12 +92,14 @@ The main menu provides **Start**, **Stop**, **Status**, **Basic network
 settings**, **Edit TOML configuration**, **Set executable path**, and
 **View log**. **Start on KOReader launch** defaults to off; **Stop on KOReader
 exit** defaults to on. Autostart runs when KOReader loads the plugin
-in its file manager at application launch; the exit handler responds to the
-KOReader `Exit` event, not document close.
+in its file manager at application launch. KOReader restart keeps EasyTier
+running. KOReader exit invokes the plugin exit handler; when the option is on,
+the handler stops EasyTier. Document close does not trigger it.
 
 The start command waits briefly and checks the launched process so immediate
 exec failures (including a `noexec` mount) are reported and written to the log.
 The PID file is only a candidate identifier: before signaling it, the plugin
 checks `/proc/<pid>/cmdline` for the configured executable path and its private
-config path. A stale or unrelated PID is not signaled. Stop sends `TERM`.
+config path. A stale or unrelated PID is not signaled. Stop sends `TERM`,
+waits briefly for the matching process to exit, and sends `KILL` if it remains.
 

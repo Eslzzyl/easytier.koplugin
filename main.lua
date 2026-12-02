@@ -6,7 +6,8 @@ local WidgetContainer = require("ui/widget/container/widgetcontainer")
 local LuaSettings = require("luasettings")
 local lfs = require("libs/libkoreader-lfs")
 local _ = dofile((debug.getinfo(1, "S").source:sub(2):match("^(.*[/\\])") or "./") .. "translation.lua")
-local T = require("ffi/util").template
+local ffiutil = require("ffi/util")
+local T = ffiutil.template
 
 local Plugin = WidgetContainer:extend{
     name = "easytier",
@@ -588,14 +589,24 @@ function Plugin:status()
     return _("Stopped")
 end
 
+function Plugin:updateStatusItem()
+    if self.status_item then
+        self.status_item.text = T(_("Status: %1"), self:status())
+    end
+end
+
 function Plugin:start()
-    if self:ownedPid() then return true, _("EasyTier is already running.") end
+    if self:ownedPid() then
+        self:updateStatusItem()
+        return true, _("EasyTier is already running.")
+    end
     if not self.config_private then
         return false, _("EasyTier config permissions are not private; save the TOML again to secure it.")
     end
     local binary = self.settings:readSetting("binary")
     if not binary or not file_exists(binary) then
         self:appendLog(_("Start failed: executable file is missing."))
+        self:updateStatusItem()
         return false, _("EasyTier executable is missing. Set its path in the plugin settings.")
     end
     local command = "cd " .. quote(self.root) .. " || exit 1; nohup " .. quote(binary) ..
@@ -606,9 +617,11 @@ function Plugin:start()
     if result ~= 0 or not self:ownedPid() then
         os.remove(self.pid_path)
         self:appendLog(_("Start failed: process exited during launch; check executable, mount options, and TOML syntax."))
+        self:updateStatusItem()
         return false, _("EasyTier did not start. Check the plugin log; the executable filesystem may be mounted noexec.")
     end
     self:appendLog(_("EasyTier started."))
+    self:updateStatusItem()
     return true, _("EasyTier started.")
 end
 
@@ -616,14 +629,32 @@ function Plugin:stop()
     local pid = self:ownedPid()
     if not pid then
         os.remove(self.pid_path)
+        self:updateStatusItem()
         return true, _("EasyTier is not running.")
     end
     -- PID was checked against /proc immediately above; signal only that process.
     local result = os.execute("kill -TERM " .. tostring(pid) .. " >/dev/null 2>&1")
     if result ~= 0 then return false, _("Could not stop EasyTier.") end
     self:appendLog(_("TERM sent to EasyTier."))
-    -- Keep the PID until the process exits so an immediate Start cannot duplicate it.
-    return true, _("Stop requested.")
+    local function waitForExit(attempts)
+        for _ = 1, attempts do
+            if not self:ownedPid() then return true end
+            ffiutil.sleep(0.1)
+        end
+        return not self:ownedPid()
+    end
+    local stopped = waitForExit(20)
+    if not stopped and self:ownedPid() then
+        os.execute("kill -KILL " .. tostring(pid) .. " >/dev/null 2>&1")
+        stopped = waitForExit(10)
+    end
+    if not stopped then
+        self:updateStatusItem()
+        return false, _("Could not stop EasyTier.")
+    end
+    os.remove(self.pid_path)
+    self:updateStatusItem()
+    return true, _("EasyTier stopped.")
 end
 
 function Plugin:showMessage(text)
@@ -697,10 +728,18 @@ function Plugin:toggleSetting(key, label)
 end
 
 function Plugin:addToMainMenu(items)
+    local status_item = {
+        text = T(_("Status: %1"), self:status()),
+        callback = function()
+            self:updateStatusItem()
+            self:showMessage(T(_("EasyTier: %1"), self:status()))
+        end,
+    }
+    self.status_item = status_item
     items.easytier = {
         text = _("EasyTier"), sorting_hint = "network",
         sub_item_table = {
-            { text = T(_("Status: %1"), self:status()), callback = function() self:showMessage(T(_("EasyTier: %1"), self:status())) end },
+            status_item,
             { text = _("Start"), callback = function() local _, msg = self:start(); self:showMessage(msg) end },
             { text = _("Stop"), callback = function() local _, msg = self:stop(); self:showMessage(msg) end },
             { text = _("Basic network settings"), callback = function() self:showBasicSettings() end },
@@ -721,6 +760,12 @@ function Plugin:addToMainMenu(items)
     }
 end
 
+
+function Plugin:stopPlugin()
+    local ok, message = self:stop()
+    if ok then return true end
+    return false, message
+end
 
 function Plugin:onExit()
     if self.settings:readSetting("stop_on_exit") then self:stop() end
