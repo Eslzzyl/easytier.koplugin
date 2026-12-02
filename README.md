@@ -18,7 +18,7 @@ when they are written.
    Ensure the executable has its executable bit set. If the filesystem is
    mounted `noexec` (common on removable/FAT storage), move the executable to
    an executable filesystem and set its full path in the plugin menu.
-3. Restart KOReader. Open **Settings → Network → EasyTier → Basic network settings** or
+3. Restart KOReader. Open **Settings → Network → EasyTier → Network settings** or
    **Edit TOML configuration** and enter values for your network.
 4. Use **Start**, **Status**, and **View log** from the EasyTier menu.
 
@@ -50,13 +50,13 @@ The template defaults to no TUN, but the plugin does not force or validate
 `no_tun`: the raw TOML editor can change it and the launch command does not
 override native configuration. TUN use still depends on kernel/device support.
 
-**Basic network settings** updates `network_identity.network_name`,
+**Network settings** updates `network_identity.network_name`,
 `network_identity.network_secret`, `peer`, `ipv4`, and `port_forward` while
 leaving unrelated TOML settings intact. The network-secret input is masked.
 Peer URIs are one per line; additional fields on unchanged `[[peer]]` entries
 are preserved. Use the raw editor for other peer TOML representations.
 
-**More network settings** provides device and instance names, automatic IPv4,
+The **Network settings** menu also provides device and instance names, automatic IPv4,
 TUN and MTU, listener addresses, connection protocol, P2P, latency priority,
 encryption, private mode, SOCKS5, and subnet proxy networks. Enter listener
 addresses and subnet CIDRs one per line. An empty listener list disables
@@ -88,8 +88,8 @@ launch failure summaries, not daemon diagnostics.
 
 ## Process and lifecycle controls
 
-The main menu provides **Start**, **Stop**, **Status**, **Basic network
-settings**, **Edit TOML configuration**, **Set executable path**, and
+The main menu provides **Start**, **Stop**, **Status**, **Network settings**,
+**Edit TOML configuration**, **Set executable path**, and
 **View log**. **Start on KOReader launch** defaults to off; **Stop on KOReader
 exit** defaults to on. Autostart runs when KOReader loads the plugin
 in its file manager at application launch. KOReader restart keeps EasyTier

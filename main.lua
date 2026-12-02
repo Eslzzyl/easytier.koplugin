@@ -323,7 +323,7 @@ function Plugin:editBasicConfig(section, key, title, initial, formatter, text_ty
     dialog:onShowKeyboard()
 end
 
-function Plugin:showBasicSettings()
+function Plugin:getNetworkSettingsItems()
     local config = self:readConfig() or DEFAULT_CONFIG
     local network_name = tomlStringValue(getTomlAssignment(config, "network_identity", "network_name"))
     local network_secret = tomlStringValue(getTomlAssignment(config, "network_identity", "network_secret"))
@@ -360,10 +360,7 @@ function Plugin:showBasicSettings()
             end
         end
     end
-    local Menu = require("ui/widget/menu")
-    local menu = Menu:new{
-        title = _("EasyTier basic settings"),
-        item_table = {
+    local items = {
             { text = _("Network name"), callback = function()
                 self:editBasicConfig("network_identity", "network_name", _("Network name"), network_name,
                     function(value) return "network_name = " .. tomlString(value) end)
@@ -426,16 +423,12 @@ function Plugin:showBasicSettings()
                         return nil, nil, rules
                     end, nil, true)
             end },
-            { text = _("More network settings"), callback = function() self:showAdvancedSettings() end },
-        },
-    }
-    UIManager:show(menu)
+        }
+    self:addAdvancedSettings(items)
+    return items
 end
 
-function Plugin:showAdvancedSettings()
-    local Menu = require("ui/widget/menu")
-    local menu
-    local items = {}
+function Plugin:addAdvancedSettings(items)
     local function addString(label, section, key, hint, validate)
         items[#items + 1] = { text = label, callback = function()
             local config = self:readConfig() or DEFAULT_CONFIG
@@ -560,8 +553,6 @@ function Plugin:showAdvancedSettings()
                 return nil, nil, result
             end, nil, true, tun_warning)
     end }
-    menu = Menu:new{ title = _("More network settings"), item_table = items }
-    UIManager:show(menu)
 end
 function Plugin:ownedPid()
     local file = io.open(self.pid_path, "r")
@@ -745,7 +736,7 @@ function Plugin:addToMainMenu(items)
             status_item,
             { text = _("Start"), callback = function() local _, msg = self:start(); self:showMessage(msg) end },
             { text = _("Stop"), callback = function() local _, msg = self:stop(); self:showMessage(msg) end },
-            { text = _("Basic network settings"), callback = function() self:showBasicSettings() end },
+            { text = _("Network settings"), sub_item_table = self:getNetworkSettingsItems() },
             { text = _("Edit TOML configuration"), callback = function() self:showConfig() end },
             { text = _("Set executable path"), callback = function()
                 self:editSetting(_("EasyTier executable path"), self.settings:readSetting("binary"), function(value)
