@@ -1,6 +1,6 @@
 local DataStorage = require("datastorage")
 local InputDialog = require("ui/widget/inputdialog")
-local InfoMessage = require("ui/widget/infomessage")
+local TextViewer = require("ui/widget/textviewer")
 local UIManager = require("ui/uimanager")
 local WidgetContainer = require("ui/widget/container/widgetcontainer")
 local LuaSettings = require("luasettings")
@@ -693,12 +693,15 @@ function Plugin:showLog()
     end
     -- Keep the eink dialog responsive on large logs.
     if #text > 12000 then text = text:sub(-12000) end
-    local dialog = InputDialog:new{
-        title = _("EasyTier plugin log"), input = text,
-        readonly = true, fullscreen = true, condensed = true,
-        allow_newline = true, add_nav_bar = true,
+    local viewer = TextViewer:new{
+        title = _("EasyTier plugin log"),
+        text = text,
+        text_type = "code",
+        alignment = "left",
+        auto_para_direction = false,
+        add_default_buttons = true,
     }
-    UIManager:show(dialog)
+    UIManager:show(viewer)
 end
 
 function Plugin:editSetting(title, current, callback)
